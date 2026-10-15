@@ -662,6 +662,19 @@ impl App {
                     mudou |= ui.radio_value(&mut self.prefs.tema_vu, t, t.nome()).changed();
                 }
             });
+            ui.add_space(6.0);
+            let trim = ui
+                .add(
+                    egui::Slider::new(&mut self.prefs.som.ganho_entrada_db, -24.0..=0.0)
+                        .text("Ganho da entrada Bluetooth")
+                        .suffix(" dB")
+                        .step_by(1.0),
+                )
+                .on_hover_text("Atenua o áudio antes do EQ. Não altera a gravação FLAC nem desfaz distorção que já veio da vitrola.");
+            if trim.changed() {
+                mudou = true;
+                self.aplicar_som();
+            }
             if mudou {
                 self.prefs.salvar();
             }

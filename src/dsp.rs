@@ -13,6 +13,8 @@ use crate::medidor::CENTROS;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Som {
+    /// Atenuação aplicada ao PCM Bluetooth antes do EQ, em dB.
+    pub ganho_entrada_db: f32,
     /// Ganho de cada banda do equalizador gráfico, em dB (-12..+12).
     pub ganhos: [f32; 10],
     /// Passa-altas em 35 Hz: tira o ronco do motor e do prato.
@@ -32,6 +34,7 @@ pub struct Som {
 impl Default for Som {
     fn default() -> Self {
         Som {
+            ganho_entrada_db: 0.0,
             ganhos: [0.0; 10],
             rumble: false,
             scratch: false,
@@ -46,6 +49,7 @@ impl Default for Som {
 impl Som {
     pub fn neutro(&self) -> bool {
         self.ganhos.iter().all(|g| g.abs() < 0.05)
+            && self.ganho_entrada_db.abs() < 0.05
             && !self.rumble
             && !self.scratch
             && !self.mono
@@ -139,6 +143,7 @@ pub struct Processador {
     estados: Vec<[Estado; 2]>,
     ganho_l: f32,
     ganho_r: f32,
+    ganho_entrada: f32,
     ativo: bool,
     rate: u32,
 }
@@ -151,6 +156,7 @@ impl Processador {
             estados: vec![],
             ganho_l: 1.0,
             ganho_r: 1.0,
+            ganho_entrada: 1.0,
             ativo: false,
             rate,
         };
@@ -185,6 +191,7 @@ impl Processador {
         // (arrastar um cursor não estala)
         self.estados.resize(f.len(), [Estado::default(); 2]);
         self.filtros = f;
+        self.ganho_entrada = 10f32.powf(som.ganho_entrada_db.clamp(-24.0, 0.0) / 20.0);
         let b = som.balanco.clamp(-1.0, 1.0);
         self.ganho_l = if b > 0.0 { 1.0 - b } else { 1.0 };
         self.ganho_r = if b < 0.0 { 1.0 + b } else { 1.0 };
@@ -219,6 +226,8 @@ impl Processador {
         if !self.ativo {
             return (l, r);
         }
+        l *= self.ganho_entrada;
+        r *= self.ganho_entrada;
         if self.som.mono {
             let m = (l + r) * 0.5;
             l = m;
