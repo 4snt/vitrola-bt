@@ -400,7 +400,8 @@ impl Receptor {
         self.hifi_ligado.store(ligado, Ordering::SeqCst);
         self.c.trava().hifi_ligado = ligado;
         if !ligado {
-            self.c.log("HI-FI desligado: voltando à negociação SBC padrão");
+            self.c.log("HI-FI desligado: áudio preservado; SBC padrão será negociado na próxima conexão");
+            return;
         }
         let Ok(objs) = bluez::objetos(&self.conn).await else { return };
         let Some(d) = bluez::fontes_conectadas(&objs).into_iter().next() else {
@@ -412,11 +413,7 @@ impl Receptor {
         }
         self.tentativas.lock().unwrap().remove(&d.caminho);
         self.travadas.lock().unwrap().remove(&d.caminho);
-        self.c.log(if ligado {
-            "HI-FI ligado: reconectando para renegociar SBC dual channel"
-        } else {
-            "HI-FI desligado: reconectando para negociar SBC padrão"
-        });
+        self.c.log("HI-FI ligado: reconectando para renegociar SBC dual channel");
         let Ok(_guarda) = tokio::time::timeout(Duration::from_secs(15), self.guarda.lock()).await else {
             return self.c.log("HI-FI: conexão ocupada; tente novamente em alguns segundos");
         };
