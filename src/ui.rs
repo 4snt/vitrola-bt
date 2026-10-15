@@ -248,8 +248,8 @@ impl App {
                     .map(|f| format!("{} kbps  bp{}  {}k", f.kbps, f.bitpool, f.rate / 1000))
                     .unwrap_or_else(|| "--".into()),
             ),
-            ("GANHO BT", format!("{:.0} dB  ↔", self.prefs.som.ganho_entrada_db)),
             ("ESTE PC", pc),
+            ("GANHO BT", format!("{:.0} dB  ↔", self.prefs.som.ganho_entrada_db)),
         ];
         d::display(&p, r_(610.0, 44.0, 252.0, 142.0), &entrada);
         // A última linha do display é um controle direto do pré-ganho, sem
