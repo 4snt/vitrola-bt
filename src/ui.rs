@@ -248,9 +248,30 @@ impl App {
                     .map(|f| format!("{} kbps  bp{}  {}k", f.kbps, f.bitpool, f.rate / 1000))
                     .unwrap_or_else(|| "--".into()),
             ),
+            ("GANHO BT", format!("{:.0} dB  ↔", self.prefs.som.ganho_entrada_db)),
             ("ESTE PC", pc),
         ];
         d::display(&p, r_(610.0, 44.0, 252.0, 142.0), &entrada);
+        // A última linha do display é um controle direto do pré-ganho, sem
+        // obrigar a abrir Ajustes. Arraste horizontalmente entre -24 e 0 dB.
+        let k_display = 142.0 / 190.0;
+        let altura_linha = (142.0 - 20.0 * k_display) / entrada.len() as f32;
+        let topo_linha = 44.0 + 10.0 * k_display + (entrada.len() as f32 - 1.0) * altura_linha;
+        let r_ganho = r_(610.0, topo_linha, 252.0, altura_linha);
+        let resp = ui
+            .interact(r_ganho, ui.id().with("ganho-bt-display"), Sense::click_and_drag())
+            .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
+            .on_hover_text("Arraste esta linha para atenuar a entrada Bluetooth, de 0 a -24 dB");
+        if resp.dragged() || resp.clicked() {
+            soltou |= resp.drag_stopped() || resp.clicked();
+            if let Some(pos) = resp.interact_pointer_pos() {
+                let db = (((pos.x - r_ganho.left()) / r_ganho.width()) * 24.0 - 24.0).round().clamp(-24.0, 0.0);
+                if db != self.prefs.som.ganho_entrada_db {
+                    self.prefs.som.ganho_entrada_db = db;
+                    mudou = true;
+                }
+            }
+        }
         let em_dual = v.fluxo.as_ref().is_some_and(|f| f.modo == sbc::Modo::Dual);
         for (i, (rotulo, cor, aceso)) in [
             ("BT LINK", rgb(64, 180, 255), v.aparelho.is_some()),
