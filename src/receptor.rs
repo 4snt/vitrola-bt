@@ -435,14 +435,8 @@ impl Receptor {
             self.c.log("HI-FI: BlueZ não confirmou a desconexão; tentando reconectar mesmo assim");
         }
         self.tentativas.lock().unwrap().remove(dispositivo);
-        let conectado = bluez::chamar(
-            &self.conn,
-            dispositivo,
-            "org.bluez.Device1",
-            "ConnectProfile",
-            &(UUID_A2DP_SOURCE,),
-        )
-        .await;
+        let conectado =
+            bluez::chamar(&self.conn, dispositivo, "org.bluez.Device1", "ConnectProfile", &(UUID_A2DP_SOURCE,)).await;
         if let Err(e) = conectado {
             let nome = bluez::nome_erro(&e);
             if !nome.contains("AlreadyConnected") && !nome.contains("InProgress") {
@@ -485,7 +479,8 @@ impl Receptor {
         let fim = tokio::time::Instant::now() + limite;
         while tokio::time::Instant::now() < fim {
             if bluez::objetos(&self.conn).await.is_ok_and(|objs| {
-                objs.iter().find(|(caminho, _)| caminho.as_str() == dispositivo)
+                objs.iter()
+                    .find(|(caminho, _)| caminho.as_str() == dispositivo)
                     .and_then(|(_, ifs)| ifs.iter().find(|(nome, _)| nome.as_str() == "org.bluez.Device1"))
                     .is_some_and(|(_, props)| bluez::como_bool(props, "Connected") == estado)
             }) {
